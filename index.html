@@ -622,7 +622,8 @@ function rowForDb(r) {
     category: r.category, priority: r.priority,
     repeat: r.repeat, completed: r.completed,
     completedAt: r.completedAt || null,
-    createdAt: r.createdAt || new Date().toISOString()
+    createdAt: r.createdAt || new Date().toISOString(),
+    lastNotified: r.lastNotified || null
   };
 }
 
@@ -712,7 +713,8 @@ function normalizeRow(r) {
     repeat: r.repeat || 'none',
     completed: !!r.completed,
     completedAt: r.completedAt || null,
-    createdAt: r.createdAt || new Date().toISOString()
+    createdAt: r.createdAt || new Date().toISOString(),
+    lastNotified: r.lastNotified || null
   };
 }
 

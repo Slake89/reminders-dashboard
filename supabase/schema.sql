@@ -38,3 +38,6 @@ create policy "public write" on public.reminders for all    using (true) with ch
 
 -- 3. Enable realtime so edits on one device appear on others instantly.
 alter publication supabase_realtime add table public.reminders;
+
+-- 4. Add lastNotified column (run this if updating an existing table)
+alter table public.reminders add column if not exists "lastNotified" timestamptz default null;

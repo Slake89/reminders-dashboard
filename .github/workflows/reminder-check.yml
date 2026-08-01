@@ -2,7 +2,7 @@ name: Reminder Check
 
 on:
   schedule:
-    - cron: '0 * * * *'  # every hour at :00 (checks for due/overdue reminders)
+    - cron: '*/15 * * * *'  # every 15 minutes — fires at exact times you set
   workflow_dispatch:
 
 permissions:
@@ -33,20 +33,33 @@ jobs:
         run: |
           python << 'PYEOF'
           import json, os
-          from datetime import datetime, date
+          from datetime import datetime, date, timedelta
           import requests
 
-          url = os.environ['SUPABASE_URL'].rstrip('/') + '/rest/v1/reminders?select=*'
+          SUPA_URL = os.environ['SUPABASE_URL'].rstrip('/')
           headers = {
               'apikey': os.environ['SUPABASE_ANON_KEY'],
               'Authorization': 'Bearer ' + os.environ['SUPABASE_ANON_KEY'],
           }
-          resp = requests.get(url, headers=headers, timeout=30)
+
+          resp = requests.get(f'{SUPA_URL}/rest/v1/reminders?select=*', headers=headers, timeout=30)
           resp.raise_for_status()
           raw = resp.json()
 
           today = date.today()
           now = datetime.now()
+          cur_hour = now.hour
+          cur_minute = now.minute
+          # Current 15-minute window (e.g. 2:30-2:44 → window_start=150 min from midnight)
+          window_start_min = cur_hour * 60 + (cur_minute // 15) * 15
+          window_end_min = window_start_min + 15
+
+          # Morning digest hours: 9 AM for no-time reminders and upcoming
+          MORNING_HOUR = 9
+          is_morning = cur_hour == MORNING_HOUR and cur_minute < 15
+          # Overdue re-notify hours: 9 AM, 1 PM, 5 PM, 9 PM
+          OVERDUE_HOURS = {9, 13, 17, 21}
+          is_overdue_slot = cur_hour in OVERDUE_HOURS and cur_minute < 15
 
           CAT_ICON = {
               'personal': '\U0001F3E0', 'work': '\U0001F4BC', 'health': '\U0001F49A',
@@ -55,7 +68,29 @@ jobs:
           }
           PRIORITY_ICON = {'high': '\U0001F534', 'medium': '\U0001F7E1', 'low': '\U0001F7E2'}
 
+          def parse_last_notified(r):
+              ln = r.get('lastNotified')
+              if not ln:
+                  return None
+              try:
+                  return datetime.fromisoformat(ln.replace('Z', '+00:00')).replace(tzinfo=None)
+              except Exception:
+                  return None
+
+          def already_notified_today(r):
+              ln = parse_last_notified(r)
+              if ln is None:
+                  return False
+              return ln.date() == today
+
+          def already_notified_recently(r, hours=4):
+              ln = parse_last_notified(r)
+              if ln is None:
+                  return False
+              return (now - ln) < timedelta(hours=hours)
+
           overdue, due_today, due_soon = [], [], []
+          notified_ids = []
 
           for r in raw:
               if r.get('completed'):
@@ -65,24 +100,35 @@ jobs:
               except Exception:
                   continue
               delta = (due - today).days
-
-              # If a time is set, check if it's within the current hour
               due_time = r.get('dueTime', '')
-              if due_time and delta == 0:
-                  try:
-                      h, m = map(int, due_time.split(':'))
-                      if h != now.hour:
-                          continue
-                  except Exception:
-                      pass
 
-              entry = {**r, 'days_left': delta}
               if delta < 0:
-                  overdue.append(entry)
+                  # Overdue: notify at 9am, 1pm, 5pm, 9pm (every 4 hrs)
+                  if is_overdue_slot and not already_notified_recently(r, hours=3):
+                      overdue.append({**r, 'days_left': delta})
+                      notified_ids.append(r['id'])
               elif delta == 0:
-                  due_today.append(entry)
+                  # Due today
+                  if due_time:
+                      # Has a specific time — fire during the 15-min window that contains it
+                      try:
+                          h, m = map(int, due_time.split(':'))
+                          set_time_min = h * 60 + m
+                          if window_start_min <= set_time_min < window_end_min and not already_notified_today(r):
+                              due_today.append({**r, 'days_left': delta})
+                              notified_ids.append(r['id'])
+                      except Exception:
+                          pass
+                  else:
+                      # No time set — notify in morning digest
+                      if is_morning and not already_notified_today(r):
+                          due_today.append({**r, 'days_left': delta})
+                          notified_ids.append(r['id'])
               elif delta <= 3:
-                  due_soon.append(entry)
+                  # Upcoming — notify in morning digest only
+                  if is_morning and not already_notified_today(r):
+                      due_soon.append({**r, 'days_left': delta})
+                      notified_ids.append(r['id'])
 
           overdue.sort(key=lambda x: x['days_left'])
           due_today.sort(key=lambda x: x.get('dueTime', '99:99'))
@@ -91,12 +137,12 @@ jobs:
           total_alerts = len(overdue) + len(due_today) + len(due_soon)
 
           if total_alerts == 0:
-              print("No reminders to send.")
+              print("No reminders to send this cycle.")
               exit(0)
 
           # Build notification body
           parts = []
-          parts.append(f"\u2728 Reminders \u2014 {today.strftime('%A, %B %d, %Y')}")
+          parts.append(f"\u2728 Reminders \u2014 {now.strftime('%I:%M %p')}")
           parts.append("=" * 45)
 
           if overdue:
@@ -109,7 +155,7 @@ jobs:
                   parts.append(f"  {icon} {p} {r['title']} [{tag}]")
 
           if due_today:
-              parts.append(f"\n\U0001F7E1 DUE TODAY ({len(due_today)})")
+              parts.append(f"\n\U0001F7E1 DUE NOW ({len(due_today)})")
               for r in due_today:
                   icon = CAT_ICON.get(r.get('category', 'other'), '\U0001F4CB')
                   p = PRIORITY_ICON.get(r.get('priority', 'medium'), '\U0001F7E1')
@@ -128,10 +174,9 @@ jobs:
 
           body = "\n".join(parts)
 
-          # Subject line
           bits = []
           if overdue: bits.append(f"{len(overdue)} overdue")
-          if due_today: bits.append(f"{len(due_today)} today")
+          if due_today: bits.append(f"{len(due_today)} due now")
           if due_soon: bits.append(f"{len(due_soon)} soon")
           subject = f"\u2728 Reminders: {', '.join(bits)}"
 
@@ -159,4 +204,18 @@ jobs:
                   print(f'ntfy push failed (non-fatal): {e}')
           else:
               print('NTFY_TOPIC not set \u2014 skipping push.')
+
+          # ---- Update lastNotified for all reminders we just sent ----
+          now_iso = now.isoformat()
+          for rid in notified_ids:
+              try:
+                  requests.patch(
+                      f'{SUPA_URL}/rest/v1/reminders?id=eq.{rid}',
+                      headers={**headers, 'Content-Type': 'application/json'},
+                      json={'lastNotified': now_iso},
+                      timeout=10,
+                  )
+              except Exception as e:
+                  print(f'Failed to update lastNotified for {rid}: {e}')
+          print(f'Updated lastNotified for {len(notified_ids)} reminders.')
           PYEOF
