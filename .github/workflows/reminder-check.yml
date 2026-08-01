@@ -1,0 +1,162 @@
+name: Reminder Check
+
+on:
+  schedule:
+    - cron: '0 * * * *'  # every hour at :00 (checks for due/overdue reminders)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install deps
+        run: |
+          python -m pip install --quiet --upgrade pip
+          pip install --quiet requests
+
+      - name: Send reminder notifications
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          python << 'PYEOF'
+          import json, os
+          from datetime import datetime, date
+          import requests
+
+          url = os.environ['SUPABASE_URL'].rstrip('/') + '/rest/v1/reminders?select=*'
+          headers = {
+              'apikey': os.environ['SUPABASE_ANON_KEY'],
+              'Authorization': 'Bearer ' + os.environ['SUPABASE_ANON_KEY'],
+          }
+          resp = requests.get(url, headers=headers, timeout=30)
+          resp.raise_for_status()
+          raw = resp.json()
+
+          today = date.today()
+          now = datetime.now()
+
+          CAT_ICON = {
+              'personal': '\U0001F3E0', 'work': '\U0001F4BC', 'health': '\U0001F49A',
+              'errands': '\U0001F6CD', 'home': '\U0001F3DF', 'social': '\U0001F3AD',
+              'finance': '\U0001F4B0', 'other': '\U0001F4CB'
+          }
+          PRIORITY_ICON = {'high': '\U0001F534', 'medium': '\U0001F7E1', 'low': '\U0001F7E2'}
+
+          overdue, due_today, due_soon = [], [], []
+
+          for r in raw:
+              if r.get('completed'):
+                  continue
+              try:
+                  due = datetime.strptime(str(r['dueDate'])[:10], '%Y-%m-%d').date()
+              except Exception:
+                  continue
+              delta = (due - today).days
+
+              # If a time is set, check if it's within the current hour
+              due_time = r.get('dueTime', '')
+              if due_time and delta == 0:
+                  try:
+                      h, m = map(int, due_time.split(':'))
+                      if h != now.hour:
+                          continue
+                  except Exception:
+                      pass
+
+              entry = {**r, 'days_left': delta}
+              if delta < 0:
+                  overdue.append(entry)
+              elif delta == 0:
+                  due_today.append(entry)
+              elif delta <= 3:
+                  due_soon.append(entry)
+
+          overdue.sort(key=lambda x: x['days_left'])
+          due_today.sort(key=lambda x: x.get('dueTime', '99:99'))
+          due_soon.sort(key=lambda x: x['days_left'])
+
+          total_alerts = len(overdue) + len(due_today) + len(due_soon)
+
+          if total_alerts == 0:
+              print("No reminders to send.")
+              exit(0)
+
+          # Build notification body
+          parts = []
+          parts.append(f"\u2728 Reminders \u2014 {today.strftime('%A, %B %d, %Y')}")
+          parts.append("=" * 45)
+
+          if overdue:
+              parts.append(f"\n\U0001F534 OVERDUE ({len(overdue)})")
+              for r in overdue:
+                  icon = CAT_ICON.get(r.get('category', 'other'), '\U0001F4CB')
+                  p = PRIORITY_ICON.get(r.get('priority', 'medium'), '\U0001F7E1')
+                  dl = abs(r['days_left'])
+                  tag = f"{dl}d overdue" if dl > 1 else "overdue"
+                  parts.append(f"  {icon} {p} {r['title']} [{tag}]")
+
+          if due_today:
+              parts.append(f"\n\U0001F7E1 DUE TODAY ({len(due_today)})")
+              for r in due_today:
+                  icon = CAT_ICON.get(r.get('category', 'other'), '\U0001F4CB')
+                  p = PRIORITY_ICON.get(r.get('priority', 'medium'), '\U0001F7E1')
+                  t = r.get('dueTime', '')
+                  time_str = f" at {t}" if t else ""
+                  parts.append(f"  {icon} {p} {r['title']}{time_str}")
+
+          if due_soon:
+              parts.append(f"\n\U0001F7E2 COMING UP ({len(due_soon)})")
+              for r in due_soon:
+                  icon = CAT_ICON.get(r.get('category', 'other'), '\U0001F4CB')
+                  p = PRIORITY_ICON.get(r.get('priority', 'medium'), '\U0001F7E1')
+                  dl = r['days_left']
+                  tag = "Tomorrow" if dl == 1 else f"In {dl} days"
+                  parts.append(f"  {icon} {p} {r['title']} [{tag}]")
+
+          body = "\n".join(parts)
+
+          # Subject line
+          bits = []
+          if overdue: bits.append(f"{len(overdue)} overdue")
+          if due_today: bits.append(f"{len(due_today)} today")
+          if due_soon: bits.append(f"{len(due_soon)} soon")
+          subject = f"\u2728 Reminders: {', '.join(bits)}"
+
+          print(f"Sending: {subject}")
+          print(body)
+
+          # ---- Push notification via ntfy.sh ----
+          ntfy_topic = os.environ.get('NTFY_TOPIC')
+          if ntfy_topic:
+              priority = 'urgent' if overdue else ('high' if due_today else 'default')
+              ascii_title = subject.encode('ascii', 'ignore').decode().strip() or 'Reminders'
+              try:
+                  requests.post(
+                      f'https://ntfy.sh/{ntfy_topic}',
+                      data=body.encode('utf-8'),
+                      headers={
+                          'Title': ascii_title,
+                          'Priority': priority,
+                          'Tags': 'bell,reminder',
+                      },
+                      timeout=15,
+                  )
+                  print('Push notification sent via ntfy.sh')
+              except Exception as e:
+                  print(f'ntfy push failed (non-fatal): {e}')
+          else:
+              print('NTFY_TOPIC not set \u2014 skipping push.')
+          PYEOF

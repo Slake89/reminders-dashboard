@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reminders">
+<meta name="theme-color" content="#c5a572">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='48' fill='%23c5a572'/%3E%3Ctext x='96' y='130' font-size='100' text-anchor='middle' fill='white'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<title>Reminders</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #faf8f5;
+    --bg-2: #f5f1ea;
+    --card: #ffffff;
+    --card-2: #fbf9f6;
+    --border: #ebe5db;
+    --border-strong: #d8cfc0;
+    --accent: #c5a572;
+    --accent-2: #b08d57;
+    --accent-3: #d4be98;
+    --accent-glow: rgba(197,165,114,0.15);
+    --gold-grad: linear-gradient(135deg, #d4be98 0%, #c5a572 50%, #b08d57 100%);
+    --green: #5b8c5a;
+    --green-2: #7ba87a;
+    --amber: #c48642;
+    --amber-2: #e0a060;
+    --red: #b5443a;
+    --red-2: #d05a4e;
+    --blue: #5a7a9a;
+    --text: #2d2a26;
+    --muted: #6b655c;
+    --muted-2: #8a8275;
+    --shadow-sm: 0 1px 3px rgba(45,42,38,0.04);
+    --shadow: 0 4px 16px rgba(45,42,38,0.06);
+    --shadow-lg: 0 16px 40px rgba(45,42,38,0.08);
+    --shadow-gold: 0 4px 20px rgba(197,165,114,0.12);
+    --radius: 18px;
+    --radius-sm: 12px;
+    --radius-xs: 8px;
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  body.dark {
+    --bg: #1a1815;
+    --bg-2: #221f1b;
+    --card: #2a2722;
+    --card-2: #322e28;
+    --border: #3d3830;
+    --border-strong: #4a4438;
+    --accent: #d4be98;
+    --accent-2: #c5a572;
+    --accent-3: #e0ccaa;
+    --accent-glow: rgba(212,190,152,0.12);
+    --green: #7ba87a;
+    --green-2: #9bc89a;
+    --amber: #e0a060;
+    --amber-2: #f0b878;
+    --red: #d05a4e;
+    --red-2: #e07a6e;
+    --blue: #7a9ab8;
+    --text: #f5f1ea;
+    --muted: #a8a095;
+    --muted-2: #8a8275;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.15);
+    --shadow: 0 4px 16px rgba(0,0,0,0.25);
+    --shadow-lg: 0 16px 40px rgba(0,0,0,0.3);
+    --shadow-gold: 0 4px 20px rgba(212,190,152,0.08);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at top left, rgba(197,165,114,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(197,165,114,0.04) 0%, transparent 50%);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+  body.dark {
+    background-image:
+      radial-gradient(ellipse at top left, rgba(212,190,152,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(212,190,152,0.03) 0%, transparent 50%);
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  @media (max-width: 600px) { .container { padding: 16px; } }
+
+  /* ===== Header ===== */
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 52px; height: 52px;
+    background: var(--gold-grad);
+    border-radius: 16px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: var(--shadow-gold);
+    animation: float 5s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  h1 {
+    font-family: var(--serif);
+    font-size: 2rem; font-weight: 600; letter-spacing: -0.01em;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .date-display {
+    color: var(--muted); font-size: 0.8rem; margin-top: 4px;
+    font-weight: 400; letter-spacing: 0.02em; text-transform: uppercase;
+  }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* ===== Buttons ===== */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--sans); font-size: 0.82rem; font-weight: 500;
+    padding: 9px 16px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--card); color: var(--text);
+    cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+  .btn:hover { border-color: var(--accent); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-gold {
+    background: var(--gold-grad); color: #fff; border: none;
+    box-shadow: var(--shadow-gold); font-weight: 600;
+  }
+  .btn-gold:hover { box-shadow: 0 6px 24px rgba(197,165,114,0.25); transform: translateY(-1px); }
+  .btn-icon { padding: 9px 11px; }
+  .btn-sm { padding: 6px 12px; font-size: 0.75rem; }
+  .btn-danger { color: var(--red); border-color: var(--border-strong); }
+  .btn-danger:hover { border-color: var(--red); background: rgba(181,68,58,0.05); }
+
+  /* ===== Sync pill ===== */
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.7rem; font-weight: 500; padding: 6px 12px; border-radius: 20px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    letter-spacing: 0.03em; text-transform: uppercase;
+  }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green-2); }
+  .sync-pill.syncing .sync-dot { background: var(--amber-2); animation: pulse 1s infinite; }
+  .sync-pill.offline .sync-dot { background: var(--muted-2); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* ===== Stats Row ===== */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: var(--shadow-sm);
+    transition: all 0.3s ease; position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--gold-grad); opacity: 0; transition: opacity 0.3s ease;
+  }
+  .stat-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+  .stat-card:hover::before { opacity: 1; }
+  .stat-label { font-size: 0.7rem; color: var(--muted-2); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; margin-bottom: 8px; }
+  .stat-value { font-family: var(--serif); font-size: 2.2rem; font-weight: 600; line-height: 1; color: var(--text); }
+  .stat-value.overdue { color: var(--red); }
+  .stat-value.today { color: var(--amber); }
+  .stat-value.upcoming { color: var(--accent); }
+  .stat-sub { font-size: 0.72rem; color: var(--muted-2); margin-top: 4px; }
+
+  /* ===== Toolbar ===== */
+  .toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .search-box {
+    flex: 1; min-width: 200px; position: relative;
+  }
+  .search-box input {
+    width: 100%; padding: 10px 14px 10px 38px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--card); color: var(--text);
+    font-family: var(--sans); font-size: 0.85rem; transition: all 0.2s ease;
+  }
+  .search-box input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .search-box::before {
+    content: ''; position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; border: 2px solid var(--muted-2); border-radius: 50%;
+  }
+  .search-box::after {
+    content: ''; position: absolute; left: 24px; top: 52%; width: 7px; height: 2px;
+    background: var(--muted-2); transform: rotate(45deg); border-radius: 1px;
+  }
+  .filter-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border-strong);
+    background: var(--card); color: var(--muted); font-size: 0.78rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--accent-3); color: var(--text); }
+  .chip.active { background: var(--gold-grad); color: #fff; border-color: transparent; font-weight: 600; }
+
+  /* ===== Reminder Cards ===== */
+  .reminders-list { display: flex; flex-direction: column; gap: 12px; }
+  .reminder-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 22px; box-shadow: var(--shadow-sm);
+    transition: all 0.3s ease; position: relative; overflow: hidden;
+    display: flex; align-items: flex-start; gap: 16px;
+  }
+  .reminder-card:hover { box-shadow: var(--shadow); border-color: var(--border-strong); }
+  .reminder-card.completed { opacity: 0.55; }
+  .reminder-card.completed .reminder-title { text-decoration: line-through; color: var(--muted); }
+  .reminder-card.overdue { border-left: 3px solid var(--red); }
+  .reminder-card.today { border-left: 3px solid var(--amber); }
+  .reminder-card.soon { border-left: 3px solid var(--accent); }
+
+  .check-btn {
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-strong);
+    background: var(--card); cursor: pointer; flex-shrink: 0; margin-top: 2px;
+    transition: all 0.2s ease; display: flex; align-items: center; justify-content: center;
+  }
+  .check-btn:hover { border-color: var(--accent); }
+  .check-btn.checked { background: var(--gold-grad); border-color: transparent; }
+  .check-btn.checked::after { content: '\2713'; color: #fff; font-size: 0.8rem; font-weight: 700; }
+
+  .reminder-body { flex: 1; min-width: 0; }
+  .reminder-title { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 4px; letter-spacing: -0.01em; }
+  .reminder-desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
+  .reminder-meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .meta-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 0.72rem; font-weight: 500; padding: 3px 10px; border-radius: 12px;
+    letter-spacing: 0.02em;
+  }
+  .meta-tag.due { color: var(--muted); background: var(--bg-2); }
+  .meta-tag.due.overdue { color: var(--red); background: rgba(181,68,58,0.08); }
+  .meta-tag.due.today { color: var(--amber); background: rgba(196,134,66,0.08); }
+  .meta-tag.cat { color: var(--accent-2); background: var(--accent-glow); }
+  .meta-tag.priority-high { color: var(--red); background: rgba(181,68,58,0.08); }
+  .meta-tag.priority-medium { color: var(--amber); background: rgba(196,134,66,0.08); }
+  .meta-tag.priority-low { color: var(--green); background: rgba(91,140,90,0.08); }
+  .meta-tag.repeat { color: var(--blue); background: rgba(90,122,154,0.08); }
+
+  .reminder-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: var(--radius-xs); border: none;
+    background: transparent; color: var(--muted-2); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+    transition: all 0.2s ease;
+  }
+  .icon-btn:hover { background: var(--bg-2); color: var(--text); }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--muted-2);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state h3 { font-family: var(--serif); font-size: 1.5rem; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+  .empty-state p { font-size: 0.85rem; }
+
+  /* ===== Modal ===== */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(45,42,38,0.4);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; z-index: 1000;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    box-shadow: var(--shadow-lg); animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header {
+    padding: 24px 28px 0; display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-header h2 { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; color: var(--text); }
+  .modal-body { padding: 20px 28px 28px; }
+  .modal-footer { padding: 0 28px 24px; display: flex; gap: 10px; justify-content: flex-end; }
+
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;
+  }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 11px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--card-2); color: var(--text);
+    font-family: var(--sans); font-size: 0.88rem; transition: all 0.2s ease;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow);
+    background: var(--card);
+  }
+  .field textarea { resize: vertical; min-height: 70px; font-family: var(--sans); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 500px) { .field-row { grid-template-columns: 1fr; } }
+
+  .priority-group { display: flex; gap: 8px; }
+  .priority-opt {
+    flex: 1; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+    background: var(--card-2); text-align: center; cursor: pointer; font-size: 0.8rem; font-weight: 500;
+    transition: all 0.2s ease; color: var(--muted);
+  }
+  .priority-opt:hover { border-color: var(--accent-3); }
+  .priority-opt.selected.high { border-color: var(--red); background: rgba(181,68,58,0.08); color: var(--red); }
+  .priority-opt.selected.medium { border-color: var(--amber); background: rgba(196,134,66,0.08); color: var(--amber); }
+  .priority-opt.selected.low { border-color: var(--green); background: rgba(91,140,90,0.08); color: var(--green); }
+
+  /* ===== Toast ===== */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: var(--text); color: var(--bg); padding: 12px 24px; border-radius: var(--radius-sm);
+    font-size: 0.82rem; font-weight: 500; box-shadow: var(--shadow-lg); z-index: 2000;
+    transition: transform 0.3s ease, opacity 0.3s ease; opacity: 0; pointer-events: none;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #toast.error { background: var(--red); color: #fff; }
+
+  /* ===== Scrollbar ===== */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent-3); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 600px) {
+    h1 { font-size: 1.6rem; }
+    .stat-value { font-size: 1.8rem; }
+    .reminder-card { padding: 14px 16px; gap: 12px; }
+    .reminder-actions { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="logo">&#10024;</div>
+      <div>
+        <h1>Reminders</h1>
+        <div class="date-display" id="dateDisplay"></div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="sync-pill" id="syncPill">
+        <span class="sync-dot"></span>
+        <span id="syncText">Local</span>
+      </div>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeBtn" title="Toggle theme"><span>&#9790;</span></button>
+      <button class="btn btn-icon" onclick="exportData()" title="Export">&#8651;</button>
+      <button class="btn btn-icon" onclick="document.getElementById('importFile').click()" title="Import">&#8650;</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+      <button class="btn btn-gold" onclick="openModal()">&#43; New Reminder</button>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Active</div>
+      <div class="stat-value" id="statActive">0</div>
+      <div class="stat-sub" id="statActiveSub">pending reminders</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Due Today</div>
+      <div class="stat-value today" id="statToday">0</div>
+      <div class="stat-sub" id="statTodaySub">need attention now</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Overdue</div>
+      <div class="stat-value overdue" id="statOverdue">0</div>
+      <div class="stat-sub" id="statOverdueSub">past due date</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Completed</div>
+      <div class="stat-value upcoming" id="statDone">0</div>
+      <div class="stat-sub" id="statDoneSub">this period</div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search reminders..." oninput="searchQuery=this.value;render()">
+    </div>
+    <div class="filter-group" id="filterGroup">
+      <button class="chip active" data-filter="all" onclick="setFilter('all')">All</button>
+      <button class="chip" data-filter="today" onclick="setFilter('today')">Today</button>
+      <button class="chip" data-filter="overdue" onclick="setFilter('overdue')">Overdue</button>
+      <button class="chip" data-filter="upcoming" onclick="setFilter('upcoming')">Upcoming</button>
+      <button class="chip" data-filter="completed" onclick="setFilter('completed')">Done</button>
+    </div>
+  </div>
+
+  <!-- Reminders List -->
+  <div class="reminders-list" id="list"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">New Reminder</h2>
+      <button class="icon-btn" onclick="closeModal()" style="font-size:1.2rem">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Title</label>
+        <input type="text" id="fTitle" placeholder="What do you need to do?" maxlength="200">
+      </div>
+      <div class="field">
+        <label>Notes (optional)</label>
+        <textarea id="fNotes" placeholder="Add details..." maxlength="1000"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Due Date</label>
+          <input type="date" id="fDate">
+        </div>
+        <div class="field">
+          <label>Time (optional)</label>
+          <input type="time" id="fTime">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Category</label>
+          <select id="fCategory">
+            <option value="personal">Personal</option>
+            <option value="work">Work</option>
+            <option value="health">Health</option>
+            <option value="errands">Errands</option>
+            <option value="home">Home</option>
+            <option value="social">Social</option>
+            <option value="finance">Finance</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Repeat</label>
+          <select id="fRepeat">
+            <option value="none">Does not repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="annual">Yearly</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Priority</label>
+        <div class="priority-group" id="priorityGroup">
+          <div class="priority-opt" data-priority="low" onclick="selectPriority('low')">Low</div>
+          <div class="priority-opt selected medium" data-priority="medium" onclick="selectPriority('medium')">Medium</div>
+          <div class="priority-opt" data-priority="high" onclick="selectPriority('high')">High</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="deleteBtn" onclick="deleteCurrent()" style="display:none">Delete</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="saveReminder()">Save Reminder</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ============================================================
+     SUPABASE CLIENT (CDN, no build step)
+     Paste your project's values below. See supabase/schema.sql + SETUP.md
+     ============================================================ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// =====================================================================
+// CONFIG — replace these with your own Supabase project values.
+//   Project URL:  https://<this-part>.supabase.co
+//   Anon key:     Settings -> API -> "anon public"
+// The anon key is safe to ship publicly because Row Level Security is on.
+// =====================================================================
+const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+const TABLE = 'reminders';
+const LOCAL_FALLBACK = 'reminders_v1';
+const MIGRATED_FLAG = 'reminders_migrated_to_supabase';
+
+const SUPABASE_CONFIGURED =
+  SUPABASE_URL && SUPABASE_ANON_KEY &&
+  !SUPABASE_URL.includes('YOUR-PROJECT') && !SUPABASE_ANON_KEY.includes('YOUR-ANON');
+
+const SupabaseLib = window.supabase;
+var supabase = null;
+if (SUPABASE_CONFIGURED && SupabaseLib && SupabaseLib.createClient) {
+  supabase = SupabaseLib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+// ===== Constants & State =====
+const CATS = {
+  personal: 'Personal', work: 'Work', health: 'Health', errands: 'Errands',
+  home: 'Home', social: 'Social', finance: 'Finance', other: 'Other'
+};
+const CAT_ICONS = {
+  personal: '\u{1F3E0}', work: '\u{1F4BC}', health: '\u{1F49A}', errands: '\u{1F6CD}',
+  home: '\u{1F3DF}', social: '\u{1F3AD}', finance: '\u{1F4B0}', other: '\u{1F4CB}'
+};
+const PRIORITIES = { high: 'High', medium: 'Medium', low: 'Low' };
+const REPEATS = { none: 'No repeat', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', annual: 'Yearly' };
+
+let reminders = [];
+let filter = 'all';
+let searchQuery = '';
+let editingId = null;
+let currentPriority = 'medium';
+let realtimeOn = false;
+
+const PENDING_OPS = 'reminders_pending_ops';
+const THEME_KEY = 'reminders-theme';
+
+// ===== Helpers =====
+function esc(s) { return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+function daysUntil(d) {
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.ceil((new Date(d + 'T00:00:00') - now) / 86400000);
+}
+
+function formatDate(d) {
+  const date = new Date(d + 'T00:00:00');
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function formatTime(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':');
+  const hr = parseInt(h);
+  const ampm = hr >= 12 ? 'PM' : 'AM';
+  const hr12 = hr % 12 || 12;
+  return `${hr12}:${m} ${ampm}`;
+}
+
+function urgencyOf(r) {
+  if (r.completed) return 'completed';
+  const du = daysUntil(r.dueDate);
+  if (du < 0) return 'overdue';
+  if (du === 0) return 'today';
+  if (du <= 3) return 'soon';
+  return 'ok';
+}
+
+function nextDueDate(dateStr, repeat) {
+  if (repeat === 'none') return null;
+  const d = new Date(dateStr + 'T00:00:00');
+  switch (repeat) {
+    case 'daily': d.setDate(d.getDate() + 1); break;
+    case 'weekly': d.setDate(d.getDate() + 7); break;
+    case 'monthly': d.setMonth(d.getMonth() + 1); break;
+    case 'annual': d.setFullYear(d.getFullYear() + 1); break;
+    default: return null;
+  }
+  return d.toISOString().split('T')[0];
+}
+
+let toastTimer;
+function toast(msg, isErr=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.toggle('error', isErr);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ===== Sync status UI =====
+function setSync(state, text) {
+  const pill = document.getElementById('syncPill');
+  const txt = document.getElementById('syncText');
+  pill.classList.remove('syncing','offline');
+  if (state === 'syncing') pill.classList.add('syncing');
+  if (state === 'offline') pill.classList.add('offline');
+  txt.textContent = text;
+}
+
+// ===== Theme =====
+function setTheme(dark) {
+  document.body.classList.toggle('dark', dark);
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.querySelector('span').textContent = dark ? '\u2600' : '\u9790';
+}
+function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  setTheme(saved ? saved === 'dark' : false);
+}
+function toggleTheme() {
+  const dark = !document.body.classList.contains('dark');
+  setTheme(dark);
+  localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+}
+
+// ===== Data layer =====
+function cacheLocal() {
+  try { localStorage.setItem(LOCAL_FALLBACK, JSON.stringify(reminders)); } catch(e) {}
+}
+function readCache() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_FALLBACK) || '[]'); } catch(e) { return []; }
+}
+
+function readQueue() {
+  try { return JSON.parse(localStorage.getItem(PENDING_OPS) || '[]'); } catch(e) { return []; }
+}
+function saveQueue(q) {
+  try { localStorage.setItem(PENDING_OPS, JSON.stringify(q)); } catch(e) {}
+}
+
+function rowForDb(r) {
+  return {
+    id: r.id, title: r.title, notes: r.notes || '',
+    dueDate: r.dueDate, dueTime: r.dueTime || '',
+    category: r.category, priority: r.priority,
+    repeat: r.repeat, completed: r.completed,
+    completedAt: r.completedAt || null,
+    createdAt: r.createdAt || new Date().toISOString()
+  };
+}
+
+async function queueOp(op) {
+  const q = readQueue();
+  q.push({ ...op, ts: Date.now() });
+  saveQueue(q);
+  if (supabase) {
+    setSync('syncing', 'Pending...');
+    await tryReplayQueue();
+  }
+}
+
+async function tryReplayQueue() {
+  if (!supabase) return;
+  const q = readQueue();
+  if (!q.length) return;
+  const remaining = [];
+  for (const op of q) {
+    try {
+      if (op.type === 'upsert') {
+        const { error } = await supabase.from(TABLE).upsert(op.data.map(rowForDb), { onConflict: 'id' });
+        if (error) throw error;
+      } else if (op.type === 'delete') {
+        const { error } = await supabase.from(TABLE).delete().eq('id', op.id);
+        if (error) throw error;
+      } else if (op.type === 'deleteAll') {
+        const { error } = await supabase.from(TABLE).delete().neq('id', '__none__');
+        if (error) throw error;
+      }
+    } catch(e) {
+      remaining.push(op);
+    }
+  }
+  saveQueue(remaining);
+  if (!remaining.length) setSync('online', 'Synced');
+  else setSync('offline', `${remaining.length} pending`);
+}
+
+async function loadReminders() {
+  if (supabase) {
+    setSync('syncing', 'Loading...');
+    try {
+      const { data, error } = await supabase.from(TABLE).select('*').order('dueDate');
+      if (error) throw error;
+      reminders = (data || []).map(normalizeRow);
+      cacheLocal();
+      setSync('online', 'Synced');
+      if (!realtimeOn) setupRealtime();
+      // One-time migration of local data to cloud
+      if (!localStorage.getItem(MIGRATED_FLAG)) {
+        const localData = readCache();
+        if (localData.length) {
+          const existingIds = new Set(reminders.map(r => r.id));
+          const toMerge = localData.filter(r => !existingIds.has(r.id));
+          if (toMerge.length) {
+            await queueOp({ type: 'upsert', data: toMerge });
+            const { data: fresh } = await supabase.from(TABLE).select('*').order('dueDate');
+            reminders = (fresh || []).map(normalizeRow);
+            cacheLocal();
+            toast(`Merged ${toMerge.length} local reminders into cloud`);
+          }
+        }
+        localStorage.setItem(MIGRATED_FLAG, '1');
+      }
+    } catch(e) {
+      console.warn('Supabase load failed, using cache:', e);
+      reminders = readCache();
+      setSync('offline', 'Offline');
+    }
+  } else {
+    reminders = readCache();
+    setSync('offline', 'Local only');
+  }
+  render();
+}
+
+function normalizeRow(r) {
+  return {
+    id: r.id,
+    title: r.title || '',
+    notes: r.notes || '',
+    dueDate: r.dueDate,
+    dueTime: r.dueTime || '',
+    category: r.category || 'other',
+    priority: r.priority || 'medium',
+    repeat: r.repeat || 'none',
+    completed: !!r.completed,
+    completedAt: r.completedAt || null,
+    createdAt: r.createdAt || new Date().toISOString()
+  };
+}
+
+function setupRealtime() {
+  if (!supabase) return;
+  try {
+    supabase.channel('reminders-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, payload => {
+        if (payload.eventType === 'INSERT') {
+          if (!reminders.find(r => r.id === payload.new.id)) {
+            reminders.push(normalizeRow(payload.new));
+          }
+        } else if (payload.eventType === 'UPDATE') {
+          const i = reminders.findIndex(r => r.id === payload.new.id);
+          if (i >= 0) reminders[i] = normalizeRow(payload.new);
+          else reminders.push(normalizeRow(payload.new));
+        } else if (payload.eventType === 'DELETE') {
+          reminders = reminders.filter(r => r.id !== payload.old.id);
+        }
+        cacheLocal();
+        render();
+      })
+      .subscribe();
+    realtimeOn = true;
+  } catch(e) { console.warn('Realtime setup failed:', e); }
+}
+
+// ===== CRUD =====
+async function saveReminder() {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { toast('Title is required', true); return; }
+  const dueDate = document.getElementById('fDate').value;
+  if (!dueDate) { toast('Due date is required', true); return; }
+
+  const data = {
+    id: editingId || uid(),
+    title,
+    notes: document.getElementById('fNotes').value.trim(),
+    dueDate,
+    dueTime: document.getElementById('fTime').value,
+    category: document.getElementById('fCategory').value,
+    priority: currentPriority,
+    repeat: document.getElementById('fRepeat').value,
+    completed: false,
+    completedAt: null,
+    createdAt: editingId ? (reminders.find(r => r.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+  };
+
+  if (editingId) {
+    const i = reminders.findIndex(r => r.id === editingId);
+    if (i >= 0) {
+      data.completed = reminders[i].completed;
+      data.completedAt = reminders[i].completedAt;
+      reminders[i] = data;
+    }
+  } else {
+    reminders.push(data);
+  }
+
+  cacheLocal();
+  if (supabase) {
+    setSync('syncing', 'Saving...');
+    await queueOp({ type: 'upsert', data: [data] });
+  }
+  closeModal();
+  render();
+  toast(editingId ? 'Reminder updated' : 'Reminder added');
+}
+
+async function toggleComplete(id) {
+  const r = reminders.find(x => x.id === id);
+  if (!r) return;
+
+  if (!r.completed && r.repeat !== 'none') {
+    // For repeating reminders: mark current as completed, create next occurrence
+    r.completed = true;
+    r.completedAt = new Date().toISOString();
+    const nextDate = nextDueDate(r.dueDate, r.repeat);
+    if (nextDate) {
+      const next = { ...r, id: uid(), dueDate: nextDate, completed: false, completedAt: null, createdAt: new Date().toISOString() };
+      reminders.push(next);
+      if (supabase) await queueOp({ type: 'upsert', data: [r, next] });
+      toast('Completed! Next occurrence created');
+    } else {
+      if (supabase) await queueOp({ type: 'upsert', data: [r] });
+      toast('Reminder completed');
+    }
+  } else {
+    r.completed = !r.completed;
+    r.completedAt = r.completed ? new Date().toISOString() : null;
+    if (supabase) await queueOp({ type: 'upsert', data: [r] });
+    toast(r.completed ? 'Reminder completed' : 'Marked as active');
+  }
+
+  cacheLocal();
+  render();
+}
+
+async function deleteReminder(id) {
+  reminders = reminders.filter(r => r.id !== id);
+  cacheLocal();
+  if (supabase) await queueOp({ type: 'delete', id });
+  render();
+  toast('Reminder deleted');
+}
+
+// ===== Modal =====
+function openModal(id) {
+  editingId = id || null;
+  const modal = document.getElementById('modalOverlay');
+  const title = document.getElementById('modalTitle');
+  const deleteBtn = document.getElementById('deleteBtn');
+
+  if (id) {
+    const r = reminders.find(x => x.id === id);
+    if (!r) return;
+    title.textContent = 'Edit Reminder';
+    document.getElementById('fTitle').value = r.title;
+    document.getElementById('fNotes').value = r.notes || '';
+    document.getElementById('fDate').value = r.dueDate;
+    document.getElementById('fTime').value = r.dueTime || '';
+    document.getElementById('fCategory').value = r.category;
+    document.getElementById('fRepeat').value = r.repeat;
+    currentPriority = r.priority;
+    deleteBtn.style.display = 'inline-flex';
+  } else {
+    title.textContent = 'New Reminder';
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fNotes').value = '';
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    document.getElementById('fDate').value = tomorrow.toISOString().split('T')[0];
+    document.getElementById('fTime').value = '';
+    document.getElementById('fCategory').value = 'personal';
+    document.getElementById('fRepeat').value = 'none';
+    currentPriority = 'medium';
+    deleteBtn.style.display = 'none';
+  }
+  selectPriority(currentPriority);
+  modal.classList.add('show');
+  setTimeout(() => document.getElementById('fTitle').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  editingId = null;
+}
+
+function selectPriority(p) {
+  currentPriority = p;
+  document.querySelectorAll('.priority-opt').forEach(el => {
+    el.classList.remove('selected', 'high', 'medium', 'low');
+    if (el.dataset.priority === p) {
+      el.classList.add('selected', p);
+    }
+  });
+}
+
+function deleteCurrent() {
+  if (editingId) {
+    closeModal();
+    deleteReminder(editingId);
+  }
+}
+
+// ===== Filter =====
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll('.chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.filter === f);
+  });
+  render();
+}
+
+// ===== Render =====
+function getFiltered() {
+  let list = [...reminders];
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    list = list.filter(r => r.title.toLowerCase().includes(q) || (r.notes && r.notes.toLowerCase().includes(q)));
+  }
+  switch (filter) {
+    case 'today':
+      list = list.filter(r => !r.completed && daysUntil(r.dueDate) === 0);
+      break;
+    case 'overdue':
+      list = list.filter(r => !r.completed && daysUntil(r.dueDate) < 0);
+      break;
+    case 'upcoming':
+      list = list.filter(r => !r.completed && daysUntil(r.dueDate) > 0);
+      break;
+    case 'completed':
+      list = list.filter(r => r.completed);
+      break;
+    case 'all':
+    default:
+      break;
+  }
+  list.sort((a, b) => {
+    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+    const duA = daysUntil(a.dueDate), duB = daysUntil(b.dueDate);
+    if (!a.completed && !b.completed) {
+      if (duA !== duB) return duA - duB;
+    }
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
+  return list;
+}
+
+function render() {
+  // Stats
+  const active = reminders.filter(r => !r.completed);
+  const today = active.filter(r => daysUntil(r.dueDate) === 0);
+  const overdue = active.filter(r => daysUntil(r.dueDate) < 0);
+  const done = reminders.filter(r => r.completed);
+
+  document.getElementById('statActive').textContent = active.length;
+  document.getElementById('statActiveSub').textContent = active.length === 1 ? 'pending reminder' : 'pending reminders';
+  document.getElementById('statToday').textContent = today.length;
+  document.getElementById('statTodaySub').textContent = today.length === 1 ? 'needs attention' : 'need attention';
+  document.getElementById('statOverdue').textContent = overdue.length;
+  document.getElementById('statOverdueSub').textContent = overdue.length === 1 ? 'past due' : 'past due date';
+  document.getElementById('statDone').textContent = done.length;
+  document.getElementById('statDoneSub').textContent = done.length === 1 ? 'completed' : 'completed';
+
+  // Date display
+  const now = new Date();
+  document.getElementById('dateDisplay').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  // List
+  const list = getFiltered();
+  const container = document.getElementById('list');
+
+  if (!list.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">&#10024;</div>
+        <h3>${searchQuery || filter !== 'all' ? 'No matches found' : 'No reminders yet'}</h3>
+        <p>${searchQuery || filter !== 'all' ? 'Try adjusting your filters' : 'Tap "New Reminder" to get started'}</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(r => {
+    const urgency = urgencyOf(r);
+    const du = daysUntil(r.dueDate);
+    let dueLabel = formatDate(r.dueDate);
+    let dueClass = '';
+    if (!r.completed) {
+      if (du < 0) { dueLabel = `${Math.abs(du)}d overdue \u00b7 ${formatDate(r.dueDate)}`; dueClass = 'overdue'; }
+      else if (du === 0) { dueLabel = `Today \u00b7 ${formatDate(r.dueDate)}`; dueClass = 'today'; }
+      else if (du === 1) { dueLabel = `Tomorrow \u00b7 ${formatDate(r.dueDate)}`; }
+      else if (du <= 7) { dueLabel = `In ${du} days \u00b7 ${formatDate(r.dueDate)}`; }
+    }
+    if (r.dueTime) dueLabel += ` \u00b7 ${formatTime(r.dueTime)}`;
+
+    return `
+      <div class="reminder-card ${urgency}">
+        <button class="check-btn ${r.completed ? 'checked' : ''}" onclick="toggleComplete('${r.id}')" title="${r.completed ? 'Mark as active' : 'Complete'}"></button>
+        <div class="reminder-body">
+          <div class="reminder-title">${esc(r.title)}</div>
+          ${r.notes ? `<div class="reminder-desc">${esc(r.notes)}</div>` : ''}
+          <div class="reminder-meta">
+            <span class="meta-tag due ${dueClass}">${dueLabel}</span>
+            <span class="meta-tag cat">${CAT_ICONS[r.category] || '\u{1F4CB}'} ${CATS[r.category] || 'Other'}</span>
+            <span class="meta-tag priority-${r.priority}">${PRIORITIES[r.priority]}</span>
+            ${r.repeat !== 'none' ? `<span class="meta-tag repeat">\u21BB ${REPEATS[r.repeat]}</span>` : ''}
+          </div>
+        </div>
+        <div class="reminder-actions">
+          <button class="icon-btn" onclick="openModal('${r.id}')" title="Edit">\u270E</button>
+          <button class="icon-btn" onclick="deleteReminder('${r.id}')" title="Delete">\u2715</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ===== Export / Import =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(reminders, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `reminders-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Exported reminders');
+}
+
+async function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const imported = JSON.parse(text);
+    if (!Array.isArray(imported)) throw new Error('Invalid format');
+    const existingIds = new Set(reminders.map(r => r.id));
+    const newOnes = imported.filter(r => r.id && r.title && r.dueDate && !existingIds.has(r.id)).map(normalizeRow);
+    reminders.push(...newOnes);
+    cacheLocal();
+    if (supabase && newOnes.length) await queueOp({ type: 'upsert', data: newOnes });
+    render();
+    toast(`Imported ${newOnes.length} reminder${newOnes.length !== 1 ? 's' : ''}`);
+  } catch(e) {
+    toast('Import failed: ' + e.message, true);
+  }
+  event.target.value = '';
+}
+
+// ===== Keyboard =====
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'n' && !e.target.matches('input,textarea,select')) openModal();
+});
+
+// ===== Init =====
+initTheme();
+loadReminders();
+</script>
+</body>
+</html>
