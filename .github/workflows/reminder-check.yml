@@ -53,7 +53,6 @@ jobs:
           resp = requests.get(f'{SUPA_URL}/rest/v1/reminders?select=*', headers=headers, timeout=30)
           resp.raise_for_status()
           raw = resp.json()
-          print(f"Fetched {len(raw)} reminders from Supabase")
 
           cur_hour = now.hour
           cur_minute = now.minute
@@ -111,7 +110,6 @@ jobs:
                   continue
               delta = (due - today).days
               due_time = r.get('dueTime', '')
-              print(f"  [{r['id'][:8]}] '{r['title'][:30]}' due={due} delta={delta} time='{due_time}' window={window_start_min}-{window_end_min}")
 
               if delta < 0:
                   # Overdue: notify at 9am, 1pm, 5pm, 9pm (every 4 hrs)
