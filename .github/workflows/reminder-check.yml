@@ -149,37 +149,34 @@ jobs:
               print("No reminders to send this cycle.")
               exit(0)
 
-          # Build notification body
+          # Build notification body — put reminder titles first so they
+          # show in the notification preview (no separator lines that
+          # waste the preview space)
           parts = []
-          parts.append(f"\u2728 Reminders \u2014 {now.strftime('%I:%M %p')}")
-          parts.append("=" * 45)
 
           if overdue:
-              parts.append(f"\n\U0001F534 OVERDUE ({len(overdue)})")
               for r in overdue:
                   icon = CAT_ICON.get(r.get('category', 'other'), '\U0001F4CB')
                   p = PRIORITY_ICON.get(r.get('priority', 'medium'), '\U0001F7E1')
                   dl = abs(r['days_left'])
                   tag = f"{dl}d overdue" if dl > 1 else "overdue"
-                  parts.append(f"  {icon} {p} {r['title']} [{tag}]")
+                  parts.append(f"{icon} {p} {r['title']} [{tag}]")
 
           if due_today:
-              parts.append(f"\n\U0001F7E1 DUE NOW ({len(due_today)})")
               for r in due_today:
                   icon = CAT_ICON.get(r.get('category', 'other'), '\U0001F4CB')
                   p = PRIORITY_ICON.get(r.get('priority', 'medium'), '\U0001F7E1')
                   t = r.get('dueTime', '')
                   time_str = f" at {t}" if t else ""
-                  parts.append(f"  {icon} {p} {r['title']}{time_str}")
+                  parts.append(f"{icon} {p} {r['title']}{time_str}")
 
           if due_soon:
-              parts.append(f"\n\U0001F7E2 COMING UP ({len(due_soon)})")
               for r in due_soon:
                   icon = CAT_ICON.get(r.get('category', 'other'), '\U0001F4CB')
                   p = PRIORITY_ICON.get(r.get('priority', 'medium'), '\U0001F7E1')
                   dl = r['days_left']
                   tag = "Tomorrow" if dl == 1 else f"In {dl} days"
-                  parts.append(f"  {icon} {p} {r['title']} [{tag}]")
+                  parts.append(f"{icon} {p} {r['title']} [{tag}]")
 
           body = "\n".join(parts)
 
