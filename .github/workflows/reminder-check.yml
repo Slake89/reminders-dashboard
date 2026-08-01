@@ -33,9 +33,16 @@ jobs:
           TZ: America/New_York
         run: |
           python << 'PYEOF'
-          import json, os
+          import json, os, time
           from datetime import datetime, date, timedelta
+          from zoneinfo import ZoneInfo
           import requests
+
+          # Force ET timezone for all time comparisons
+          ET = ZoneInfo('America/New_York')
+          now = datetime.now(ET)
+          today = now.date()
+          print(f"Current ET time: {now.strftime('%Y-%m-%d %I:%M %p')}")
 
           SUPA_URL = os.environ['SUPABASE_URL'].rstrip('/')
           headers = {
@@ -46,9 +53,8 @@ jobs:
           resp = requests.get(f'{SUPA_URL}/rest/v1/reminders?select=*', headers=headers, timeout=30)
           resp.raise_for_status()
           raw = resp.json()
+          print(f"Fetched {len(raw)} reminders from Supabase")
 
-          today = date.today()
-          now = datetime.now()
           cur_hour = now.hour
           cur_minute = now.minute
           # Current 15-minute window (e.g. 2:30-2:44 → window_start=150 min from midnight)
@@ -74,7 +80,10 @@ jobs:
               if not ln:
                   return None
               try:
-                  return datetime.fromisoformat(ln.replace('Z', '+00:00')).replace(tzinfo=None)
+                  dt = datetime.fromisoformat(ln.replace('Z', '+00:00'))
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=ET)
+                  return dt.astimezone(ET)
               except Exception:
                   return None
 
@@ -102,6 +111,7 @@ jobs:
                   continue
               delta = (due - today).days
               due_time = r.get('dueTime', '')
+              print(f"  [{r['id'][:8]}] '{r['title'][:30]}' due={due} delta={delta} time='{due_time}' window={window_start_min}-{window_end_min}")
 
               if delta < 0:
                   # Overdue: notify at 9am, 1pm, 5pm, 9pm (every 4 hrs)
