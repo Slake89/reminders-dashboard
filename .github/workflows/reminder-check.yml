@@ -56,9 +56,7 @@ jobs:
 
           cur_hour = now.hour
           cur_minute = now.minute
-          # Current 15-minute window (e.g. 2:30-2:44 → window_start=150 min from midnight)
-          window_start_min = cur_hour * 60 + (cur_minute // 15) * 15
-          window_end_min = window_start_min + 15
+          now_total_min = cur_hour * 60 + cur_minute  # minutes since midnight ET
 
           # Morning digest hours: 9 AM for no-time reminders and upcoming
           MORNING_HOUR = 9
@@ -119,11 +117,13 @@ jobs:
               elif delta == 0:
                   # Due today
                   if due_time:
-                      # Has a specific time — fire during the 15-min window that contains it
+                      # Has a specific time — fire if the time has arrived (within last
+                      # 30 min) and we haven't already notified today. This handles
+                      # GitHub Actions cron delays/skipped runs gracefully.
                       try:
                           h, m = map(int, due_time.split(':'))
                           set_time_min = h * 60 + m
-                          if window_start_min <= set_time_min < window_end_min and not already_notified_today(r):
+                          if set_time_min <= now_total_min and (now_total_min - set_time_min) <= 30 and not already_notified_today(r):
                               due_today.append({**r, 'days_left': delta})
                               notified_ids.append(r['id'])
                       except Exception:
